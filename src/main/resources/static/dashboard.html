@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Pet Health Record</title>
+    <!-- Font dan Icon -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --primary: #6c5ce7;
+            --bg: #f4f7f6;
+            --text: #2d3436;
+        }
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: var(--bg);
+            margin: 0;
+            color: var(--text);
+        }
+
+        /* Navbar */
+        .navbar {
+            background: white;
+            padding: 1rem 5%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+        .brand {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: var(--primary);
+        }
+        .btn-logout {
+            background: #ff7675;
+            color: white;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        .btn-logout:hover { background: #d63031; }
+
+        /* Container */
+        .container {
+            max-width: 1200px;
+            margin: 2rem auto;
+            padding: 0 20px;
+        }
+
+        /* Header Section */
+        .header-box {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+        }
+        .btn-add {
+            background: var(--primary);
+            color: white;
+            text-decoration: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: 0.3s;
+        }
+        .btn-add:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(108, 92, 231, 0.3); }
+
+        /* Grid Layout */
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 25px;
+        }
+
+        /* Card Style */
+        .card {
+            background: white;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+            transition: 0.3s;
+        }
+        .card:hover { transform: translateY(-5px); }
+        
+        .card-img {
+            width: 100%;
+            height: 180px;
+            object-fit: cover;
+            background: #dfe6e9;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #b2bec3;
+        }
+        
+        .card-body { padding: 20px; }
+        .card-title {
+            margin: 0 0 10px;
+            color: var(--primary);
+            font-size: 1.25rem;
+        }
+        .card-detail {
+            font-size: 0.9rem;
+            color: #636e72;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .card-detail i { width: 20px; color: #a29bfe; }
+        
+        .empty-state {
+            grid-column: 1 / -1;
+            text-align: center;
+            padding: 50px;
+            color: #b2bec3;
+        }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar">
+        <div class="brand"><i class="fas fa-paw"></i> PetHealth</div>
+        <button class="btn-logout" onclick="logout()">Keluar</button>
+    </nav>
+
+    <div class="container">
+        <div class="header-box">
+            <div>
+                <h2>Daftar Hewan</h2>
+                <p>Pantau kesehatan hewan kesayangan Anda.</p>
+            </div>
+            <a href="#" class="btn-add" onclick="alert('Fitur tambah belum dibuat')"><i class="fas fa-plus"></i> Tambah</a>
+        </div>
+
+        <div class="grid" id="petGrid">
+            <!-- Data Card akan masuk di sini -->
+            <div class="empty-state">Sedang memuat data...</div>
+        </div>
+    </div>
+
+    <script>
+        // --- LOGIKA DASHBOARD ---
+
+        // 1. Jalankan saat halaman dibuka
+        document.addEventListener('DOMContentLoaded', loadPets);
+
+        async function loadPets() {
+            try {
+                // Sesuaikan Endpoint dengan Backend Java Anda
+                // Biasanya: GET /api/pets
+                const response = await fetch('/api/pets'); 
+                
+                if (response.ok) {
+                    const pets = await response.json();
+                    renderPets(pets);
+                } else {
+                    // Jika backend gagal/kosong, tampilkan dummy untuk demo
+                    console.warn("Gagal fetch API, menampilkan data dummy.");
+                    renderDummy(); 
+                }
+            } catch (error) {
+                console.error("Error koneksi:", error);
+                renderDummy(); // Tampilkan dummy jika backend mati
+            }
+        }
+
+        function renderPets(pets) {
+            const container = document.getElementById('petGrid');
+            container.innerHTML = ''; // Bersihkan loading
+
+            if (pets.length === 0) {
+                container.innerHTML = '<div class="empty-state">Belum ada hewan peliharaan.</div>';
+                return;
+            }
+
+            pets.forEach(pet => {
+                // Cek gambar, jika null pakai gambar default
+                const imgUrl = pet.imageUrl ? pet.imageUrl : null;
+                const imgElement = imgUrl 
+                    ? `<img src="${imgUrl}" class="card-img" alt="${pet.name}">` 
+                    : `<div class="card-img"><i class="fas fa-image fa-3x"></i></div>`;
+
+                const html = `
+                    <div class="card">
+                        ${imgElement}
+                        <div class="card-body">
+                            <h3 class="card-title">${pet.name}</h3>
+                            <div class="card-detail"><i class="fas fa-dog"></i> ${pet.species} - ${pet.breed}</div>
+                            <div class="card-detail"><i class="fas fa-venus-mars"></i> ${pet.gender}</div>
+                            <div class="card-detail"><i class="fas fa-birthday-cake"></i> ${pet.dateOfBirth}</div>
+                        </div>
+                    </div>
+                `;
+                container.innerHTML += html;
+            });
+        }
+
+        function renderDummy() {
+            // Data palsu agar tampilan tidak kosong saat backend belum siap
+            const dummies = [
+                { name: 'Mochi', species: 'Kucing', breed: 'Anggora', gender: 'Betina', dateOfBirth: '2021-05-20', imageUrl: 'https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?w=400' },
+                { name: 'Bruno', species: 'Anjing', breed: 'Bulldog', gender: 'Jantan', dateOfBirth: '2020-01-15', imageUrl: 'https://images.unsplash.com/photo-1583511655857-d19b40a7a54e?w=400' }
+            ];
+            renderPets(dummies);
+        }
+
+        function logout() {
+            // Hapus session/token jika ada
+            // localStorage.clear();
+            
+            // Redirect ke login
+            window.location.href = '/login.html'; 
+        }
+    </script>
+</body>
+</html>

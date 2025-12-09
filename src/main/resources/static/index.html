@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pet Health Record - Proyek PBO</title>
+    <!-- Bootstrap 5 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --secondary-bg: #fdfbf7;
+        }
+        body { font-family: 'Poppins', sans-serif; background-color: #f4f7f6; }
+        
+        /* Navbar Styling */
+        .navbar { background: var(--primary-gradient); padding: 1rem 0; box-shadow: 0 4px 20px rgba(0,0,0,0.1); }
+        .navbar-brand { font-weight: 700; font-size: 1.5rem; letter-spacing: 1px; }
+        
+        /* Card Styling */
+        .card { border: none; border-radius: 20px; background: white; box-shadow: 0 10px 30px rgba(0,0,0,0.05); transition: all 0.3s ease; overflow: hidden; }
+        .pet-card:hover { transform: translateY(-10px); box-shadow: 0 20px 40px rgba(0,0,0,0.1); cursor: pointer; }
+        
+        /* Buttons */
+        .btn-gradient { background: var(--primary-gradient); border: none; color: white; transition: 0.3s; }
+        .btn-gradient:hover { opacity: 0.9; color: white; transform: scale(1.02); }
+        .btn-rounded { border-radius: 50px; }
+        
+        /* Avatar */
+        .pet-avatar-lg { width: 120px; height: 120px; object-fit: cover; border-radius: 50%; border: 4px solid white; box-shadow: 0 5px 15px rgba(0,0,0,0.15); }
+        .pet-avatar-sm { width: 60px; height: 60px; object-fit: cover; border-radius: 50%; }
+        
+        /* Animations */
+        .fade-in { animation: fadeIn 0.6s cubic-bezier(0.25, 1, 0.5, 1) forwards; opacity: 0; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        
+        /* Floating Action Button */
+        .fab { position: fixed; bottom: 30px; right: 30px; width: 60px; height: 60px; border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: 0 10px 20px rgba(118, 75, 162, 0.4); z-index: 1000; font-size: 24px; }
+    </style>
+</head>
+<body>
+
+    <!-- NAVBAR -->
+    <nav class="navbar navbar-expand-lg navbar-dark fixed-top d-none" id="navbar">
+        <div class="container">
+            <a class="navbar-brand" href="#" onclick="switchView('dashboard')">
+                <i class="fas fa-heartbeat me-2"></i>PetHealth
+            </a>
+            <div class="d-flex align-items-center">
+                <div class="text-end me-3 d-none d-md-block">
+                    <div class="text-white fw-bold" style="font-size: 0.9rem;" id="nav-username">User</div>
+                    <div class="text-white-50" style="font-size: 0.75rem;">Owner</div>
+                </div>
+                <button class="btn btn-light btn-sm btn-rounded text-primary fw-bold" onclick="logout()">
+                    <i class="fas fa-power-off"></i>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container" style="margin-top: 100px; padding-bottom: 80px;">
+
+        <!-- 1. AUTH SECTION (Login/Register) -->
+        <div id="auth-section" class="row justify-content-center align-items-center min-vh-50 fade-in">
+            <div class="col-md-5">
+                <div class="card p-5">
+                    <div class="text-center mb-4">
+                        <div class="bg-primary bg-opacity-10 text-primary rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width: 80px; height: 80px;">
+                            <i class="fas fa-dog fa-3x"></i>
+                        </div>
+                        <h2 class="fw-bold text-dark" id="auth-title">Selamat Datang</h2>
+                        <p class="text-muted small">Platform Pencatatan Kesehatan Hewan Terbaik</p>
+                    </div>
+
+                    <form onsubmit="handleAuth(event)">
+                        <div class="form-floating mb-3">
+                            <input type="text" class="form-control rounded-4" id="auth-username" placeholder="Username" required>
+                            <label for="auth-username">Username</label>
+                        </div>
+                        <!-- Email hanya muncul saat register -->
+                        <div class="form-floating mb-3 d-none" id="email-group">
+                            <input type="email" class="form-control rounded-4" id="auth-email" placeholder="Email">
+                            <label for="auth-email">Email Address</label>
+                        </div>
+                        <div class="form-floating mb-4">
+                            <input type="password" class="form-control rounded-4" id="auth-password" placeholder="Password" required>
+                            <label for="auth-password">Password</label>
+                        </div>
+                        
+                        <button type="submit" id="auth-btn" class="btn btn-gradient w-100 btn-lg btn-rounded fw-bold shadow-sm">Masuk Aplikasi</button>
+                    </form>
+
+                    <div id="auth-error" class="alert alert-danger mt-3 d-none border-0 bg-danger-subtle text-danger small text-center rounded-3"></div>
+
+                    <div class="text-center mt-4">
+                        <p class="small text-muted mb-1" id="auth-footer-text">Belum punya akun?</p>
+                        <a href="#" class="fw-bold text-primary text-decoration-none" onclick="toggleAuthMode()">Daftar Sekarang</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. DASHBOARD SECTION (List View) -->
+        <div id="dashboard-section" class="d-none fade-in">
+            <div class="row mb-4 align-items-center">
+                <div class="col">
+                    <h2 class="fw-bold text-dark mb-0">Hewan Peliharaan</h2>
+                    <p class="text-muted small">Kelola data dan pantau kesehatan mereka.</p>
+                </div>
+            </div>
+
+            <!-- Pesan jika backend error -->
+            <div id="dashboard-error" class="alert alert-warning d-none rounded-4 border-0 shadow-sm">
+                <i class="fas fa-exclamation-triangle me-2"></i>Gagal memuat data. Server mungkin sedang sibuk.
+            </div>
+
+            <div id="loader" class="text-center py-5 d-none">
+                <div class="spinner-grow text-primary" role="status"></div>
+                <p class="mt-2 text-muted small fw-bold">Sedang mengambil data...</p>
+            </div>
+
+            <!-- GRID DATA HEWAN -->
+            <div class="row g-4" id="pet-list">
+                <!-- Data akan dirender JS -->
+            </div>
+
+            <!-- Tombol Tambah Mengambang (Floating) -->
+            <button class="btn btn-gradient fab" onclick="openPetModal()" title="Tambah Hewan">
+                <i class="fas fa-plus"></i>
+            </button>
+        </div>
+
+        <!-- 3. DETAIL SECTION (Detail & Chart) -->
+        <div id="detail-section" class="d-none fade-in">
+            <button class="btn btn-light btn-sm btn-rounded mb-4 shadow-sm text-secondary" onclick="switchView('dashboard')">
+                <i class="fas fa-arrow-left me-2"></i>Kembali ke Dashboard
+            </button>
+
+            <div class="row">
+                <!-- Profil Card -->
+                <div class="col-md-4 mb-4">
+                    <div class="card text-center p-4 h-100 position-relative">
+                        <div class="position-absolute top-0 end-0 p-3">
+                            <button class="btn btn-light btn-sm rounded-circle shadow-sm text-primary" onclick="editCurrentPet()" title="Edit Data">
+                                <i class="fas fa-pen"></i>
+                            </button>
+                            <button class="btn btn-light btn-sm rounded-circle shadow-sm text-danger ms-1" onclick="deleteCurrentPet()" title="Hapus Data">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                        
+                        <div class="mx-auto mb-3">
+                            <img id="detail-img" src="" class="pet-avatar-lg bg-light" onerror="this.src='https://via.placeholder.com/150?text=No+Img'">
+                        </div>
+                        <h3 class="fw-bold mb-1" id="detail-name">Nama</h3>
+                        <span class="badge bg-primary bg-opacity-10 text-primary rounded-pill mb-3 align-self-center px-3" id="detail-species">Kucing</span>
+                        
+                        <div class="row text-start mt-4 px-2">
+                            <div class="col-6 mb-3">
+                                <small class="text-muted d-block text-uppercase fw-bold" style="font-size: 0.7rem;">Ras (Breed)</small>
+                                <span class="fw-bold text-dark" id="detail-breed">-</span>
+                            </div>
+                            <div class="col-6 mb-3">
+                                <small class="text-muted d-block text-uppercase fw-bold" style="font-size: 0.7rem;">Gender</small>
+                                <span class="fw-bold text-dark" id="detail-gender">-</span>
+                            </div>
+                            <div class="col-12">
+                                <small class="text-muted d-block text-uppercase fw-bold" style="font-size: 0.7rem;">Tanggal Lahir</small>
+                                <span class="fw-bold text-dark" id="detail-dob">-</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Grafik Kesehatan (Poin 8) -->
+                <div class="col-md-8">
+                    <div class="card p-4 h-100">
+                        <div class="d-flex justify-content-between align-items-center mb-4">
+                            <h5 class="fw-bold mb-0"><i class="fas fa-chart-line me-2 text-primary"></i>Grafik Berat Badan</h5>
+                            <button class="btn btn-sm btn-outline-primary btn-rounded" onclick="alert('Fitur tambah record medis (Bonus)')">
+                                <i class="fas fa-plus me-1"></i> Update Berat
+                            </button>
+                        </div>
+                        <div style="height: 300px; width: 100%;">
+                            <canvas id="healthChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- MODAL FORM (Tambah/Edit dengan Upload Gambar) -->
+    <div class="modal fade" id="petModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg rounded-4">
+                <div class="modal-header border-0 pb-0">
+                    <h5 class="modal-title fw-bold" id="modalTitle">Tambah Hewan</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <form id="petForm" onsubmit="handleSavePet(event)">
+                        <input type="hidden" id="pet-id">
+                        
+                        <!-- Preview Gambar -->
+                        <div class="text-center mb-3">
+                            <img id="img-preview" src="https://via.placeholder.com/100?text=Foto" class="pet-avatar-sm mb-2 d-block mx-auto">
+                            <label class="btn btn-sm btn-light text-primary fw-bold rounded-pill cursor-pointer">
+                                <i class="fas fa-camera me-1"></i> Upload Foto
+                                <input type="file" id="pet-image" class="d-none" accept="image/*" onchange="previewImage(this)">
+                            </label>
+                            <input type="hidden" id="pet-image-base64"> <!-- Menyimpan string Base64 -->
+                        </div>
+
+                        <div class="form-floating mb-3">
+                            <input type="text" class="form-control rounded-3" id="pet-name" placeholder="Nama" required>
+                            <label>Nama Hewan</label>
+                        </div>
+                        
+                        <div class="row g-2 mb-3">
+                            <div class="col-6">
+                                <div class="form-floating">
+                                    <select class="form-select rounded-3" id="pet-species">
+                                        <option value="Kucing">Kucing</option>
+                                        <option value="Anjing">Anjing</option>
+                                        <option value="Kelinci">Kelinci</option>
+                                        <option value="Burung">Burung</option>
+                                    </select>
+                                    <label>Spesies</label>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="form-floating">
+                                    <select class="form-select rounded-3" id="pet-gender">
+                                        <option value="Jantan">Jantan</option>
+                                        <option value="Betina">Betina</option>
+                                    </select>
+                                    <label>Gender</label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-floating mb-3">
+                            <input type="text" class="form-control rounded-3" id="pet-breed" placeholder="Ras">
+                            <label>Ras / Breed</label>
+                        </div>
+
+                        <div class="form-floating mb-4">
+                            <input type="date" class="form-control rounded-3" id="pet-dob" required>
+                            <label>Tanggal Lahir</label>
+                        </div>
+
+                        <button type="submit" class="btn btn-gradient w-100 btn-lg btn-rounded fw-bold">Simpan Data</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- LOGIKA JAVASCRIPT -->
+    <script>
+        const API_URL = "http://localhost:8080/api";
+        let isRegister = false;
+        let currentPetData = null;
+        let chartInstance = null;
+
+        // --- INIT ---
+        document.addEventListener("DOMContentLoaded", () => {
+            const token = localStorage.getItem("token");
+            if (token) {
+                switchView('dashboard');
+                const user = localStorage.getItem("username");
+                if(user) document.getElementById("nav-username").innerText = user;
+            } else {
+                switchView('auth');
+            }
+        });
+
+        // --- NAVIGASI ---
+        function switchView(view) {
+            document.querySelectorAll('#auth-section, #dashboard-section, #detail-section').forEach(el => el.classList.add('d-none'));
+            document.getElementById('navbar').classList.add('d-none');
+
+            if (view === 'auth') {
+                document.getElementById('auth-section').classList.remove('d-none');
+            } else if (view === 'dashboard') {
+                document.getElementById('dashboard-section').classList.remove('d-none');
+                document.getElementById('navbar').classList.remove('d-none');
+                loadPets();
+            } else if (view === 'detail') {
+                document.getElementById('detail-section').classList.remove('d-none');
+                document.getElementById('navbar').classList.remove('d-none');
+            }
+        }
+
+        function toggleAuthMode() {
+            isRegister = !isRegister;
+            document.getElementById('auth-title').innerText = isRegister ? "Buat Akun" : "Selamat Datang";
+            document.getElementById('auth-btn').innerText = isRegister ? "Daftar Sekarang" : "Masuk Aplikasi";
+            document.getElementById('email-group').classList.toggle('d-none');
+            document.getElementById('auth-footer-text').innerText = isRegister ? "Sudah punya akun?" : "Belum punya akun?";
+            event.target.innerText = isRegister ? "Login di sini" : "Daftar Sekarang";
+        }
+
+        // --- AUTH ---
+        async function handleAuth(e) {
+            e.preventDefault();
+            const btn = document.getElementById("auth-btn");
+            btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Memproses...';
+            document.getElementById("auth-error").classList.add("d-none");
+
+            const endpoint = isRegister ? "/auth/register" : "/auth/login";
+            const payload = {
+                username: document.getElementById("auth-username").value,
+                password: document.getElementById("auth-password").value
+            };
+            if(isRegister) payload.email = document.getElementById("auth-email").value;
+
+            try {
+                const res = await fetch(API_URL + endpoint, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                });
+
+                if (res.ok) {
+                    const data = await res.json();
+                    localStorage.setItem("token", data.token);
+                    localStorage.setItem("username", payload.username);
+                    localStorage.setItem("userId", data.userId);
+                    document.getElementById("nav-username").innerText = payload.username;
+                    switchView('dashboard');
+                } else {
+                    const txt = await res.text();
+                    throw new Error(txt.includes("username") ? "Username sudah terdaftar" : "Gagal masuk/daftar");
+                }
+            } catch (err) {
+                const box = document.getElementById("auth-error");
+                box.innerText = err.message; box.classList.remove("d-none");
+            } finally {
+                btn.disabled = false; btn.innerText = isRegister ? "Daftar Sekarang" : "Masuk Aplikasi";
+            }
+        }
+
+        // --- CRUD READ ---
+        async function loadPets() {
+            const list = document.getElementById("pet-list");
+            const loader = document.getElementById("loader");
+            const errBox = document.getElementById("dashboard-error");
+            
+            list.innerHTML = "";
+            loader.classList.remove("d-none");
+            errBox.classList.add("d-none");
+
+            try {
+                const res = await fetch(API_URL + "/pets", {
+                    headers: { "Authorization": "Bearer " + localStorage.getItem("token") }
+                });
+
+                if (res.ok) {
+                    const pets = await res.json();
+                    if (pets.length === 0) {
+                        list.innerHTML = `
+                            <div class="col-12 text-center py-5">
+                                <div class="text-muted mb-3 opacity-25"><i class="fas fa-box-open fa-4x"></i></div>
+                                <h5 class="fw-bold text-muted">Belum ada hewan.</h5>
+                                <p class="text-muted small">Klik tombol (+) di pojok kanan bawah.</p>
+                            </div>`;
+                    } else {
+                        pets.forEach(pet => {
+                            // Gunakan gambar default jika tidak ada
+                            const imgSrc = pet.imageUrl || 'https://via.placeholder.com/150?text=No+Img'; 
+                            
+                            const card = `
+                                <div class="col-md-4 col-sm-6 fade-in">
+                                    <div class="card pet-card h-100" onclick='openDetail(${JSON.stringify(pet)})'>
+                                        <div class="card-body text-center p-4">
+                                            <img src="${imgSrc}" class="pet-avatar-sm mb-3 shadow-sm bg-light">
+                                            <h5 class="fw-bold mb-1 text-dark">${pet.name}</h5>
+                                            <p class="text-muted small mb-2">${pet.species} • ${pet.breed}</p>
+                                            <span class="badge bg-light text-dark border rounded-pill px-3">${pet.gender}</span>
+                                        </div>
+                                    </div>
+                                </div>`;
+                            list.insertAdjacentHTML('beforeend', card);
+                        });
+                    }
+                } else {
+                    if (res.status === 401 || res.status === 403) logout();
+                    else throw new Error("Status: " + res.status);
+                }
+            } catch (err) {
+                errBox.classList.remove("d-none");
+                console.error(err);
+            } finally { loader.classList.add("d-none"); }
+        }
+
+        // --- DETAIL & CHART ---
+        function openDetail(pet) {
+            currentPetData = pet; // Simpan data untuk edit/hapus
+            document.getElementById("detail-name").innerText = pet.name;
+            document.getElementById("detail-species").innerText = pet.species;
+            document.getElementById("detail-breed").innerText = pet.breed || "-";
+            document.getElementById("detail-gender").innerText = pet.gender;
+            document.getElementById("detail-dob").innerText = pet.dateOfBirth || "-";
+            document.getElementById("detail-img").src = pet.imageUrl || 'https://via.placeholder.com/150?text=No+Img';
+            
+            renderChart(); // Poin 8: Grafik
+            switchView('detail');
+        }
+
+        function renderChart() {
+            const ctx = document.getElementById('healthChart').getContext('2d');
+            if (chartInstance) chartInstance.destroy();
+
+            // Data Dummy agar grafik terlihat cantik (sesuai Poin 8)
+            // Di aplikasi nyata, ambil data dari API /health-records
+            chartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun'],
+                    datasets: [{
+                        label: 'Berat Badan (kg)',
+                        data: [3.2, 3.5, 3.6, 3.8, 4.0, 4.2], 
+                        borderColor: '#667eea',
+                        backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                        pointBackgroundColor: '#764ba2',
+                        pointBorderColor: '#fff',
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: { y: { beginAtZero: false, grid: { borderDash: [5, 5] } } }
+                }
+            });
+        }
+
+        // --- GAMBAR KE BASE64 (Agar bisa disimpan di DB tanpa Ribet) ---
+        function previewImage(input) {
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    document.getElementById('img-preview').src = e.target.result;
+                    document.getElementById('pet-image-base64').value = e.target.result; // Simpan string Base64
+                }
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        // --- CRUD CREATE/UPDATE ---
+        const modal = new bootstrap.Modal(document.getElementById('petModal'));
+
+        function openPetModal() {
+            document.getElementById("petForm").reset();
+            document.getElementById("pet-id").value = "";
+            document.getElementById("modalTitle").innerText = "Tambah Hewan";
+            document.getElementById("img-preview").src = "https://via.placeholder.com/100?text=Foto";
+            document.getElementById("pet-image-base64").value = "";
+            modal.show();
+        }
+
+        function editCurrentPet() {
+            const pet = currentPetData;
+            document.getElementById("pet-id").value = pet.id;
+            document.getElementById("pet-name").value = pet.name;
+            document.getElementById("pet-species").value = pet.species;
+            document.getElementById("pet-gender").value = pet.gender;
+            document.getElementById("pet-breed").value = pet.breed;
+            document.getElementById("pet-dob").value = pet.dateOfBirth;
+            document.getElementById("modalTitle").innerText = "Edit Hewan";
+            
+            // Set Gambar
+            const imgSrc = pet.imageUrl || "https://via.placeholder.com/100?text=Foto";
+            document.getElementById("img-preview").src = imgSrc;
+            document.getElementById("pet-image-base64").value = pet.imageUrl || ""; // Simpan string lama jika tidak diganti
+
+            modal.show();
+        }
+
+        async function handleSavePet(e) {
+            e.preventDefault();
+            const id = document.getElementById("pet-id").value;
+            const method = id ? "PUT" : "POST";
+            const url = id ? `${API_URL}/pets/${id}` : `${API_URL}/pets`;
+
+            const payload = {
+                name: document.getElementById("pet-name").value,
+                species: document.getElementById("pet-species").value,
+                breed: document.getElementById("pet-breed").value,
+                gender: document.getElementById("pet-gender").value,
+                dateOfBirth: document.getElementById("pet-dob").value,
+                imageUrl: document.getElementById("pet-image-base64").value // Kirim gambar Base64
+            };
+
+            try {
+                const res = await fetch(url, {
+                    method: method,
+                    headers: { "Content-Type": "application/json", "Authorization": "Bearer " + localStorage.getItem("token") },
+                    body: JSON.stringify(payload)
+                });
+
+                if (res.ok) {
+                    modal.hide();
+                    if(id) {
+                        // Jika Edit, update tampilan detail dan variabel currentPetData
+                        currentPetData = { ...currentPetData, ...payload };
+                        openDetail(currentPetData); 
+                    } else {
+                        loadPets(); // Jika Tambah, refresh list
+                    }
+                    alert("Berhasil disimpan!");
+                } else { alert("Gagal menyimpan."); }
+            } catch (err) { alert("Error koneksi."); }
+        }
+
+        async function deleteCurrentPet() {
+            if(!confirm("Yakin ingin menghapus data ini?")) return;
+            try {
+                const res = await fetch(`${API_URL}/pets/${currentPetData.id}`, {
+                    method: "DELETE",
+                    headers: { "Authorization": "Bearer " + localStorage.getItem("token") }
+                });
+                if(res.ok) { alert("Terhapus!"); switchView('dashboard'); }
+                else alert("Gagal menghapus.");
+            } catch(e) { alert("Error."); }
+        }
+
+        function logout() {
+            localStorage.clear();
+            switchView('auth');
+        }
+    </script>
+</body>
+</html>

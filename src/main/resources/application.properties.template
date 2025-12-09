@@ -1,0 +1,62 @@
+spring.application.name=Aplikasi UI SpringBoot
+
+# --- [FIX CRITICAL 1] Mengatasi Error BeanDefinitionOverrideException ---
+# Wajib ada agar CustomErrorController bisa menimpa basicErrorController bawaan
+spring.main.allow-bean-definition-overriding=true
+
+# Datasource
+spring.datasource.url=jdbc:postgresql://localhost:5432/db_pbo_app
+spring.datasource.username=postgres
+spring.datasource.password=postgres
+spring.datasource.driver-class-name=org.postgresql.Driver
+
+# JPA / Hibernate
+spring.jpa.database-platform=org.hibernate.dialect.PostgreSQLDialect
+spring.jpa.show-sql=false
+spring.jpa.properties.hibernate.format_sql=false
+# Hati-hati dengan 'update', pastikan struktur DB sinkron dengan Entity
+spring.jpa.hibernate.ddl-auto=update
+
+# File upload configuration
+spring.servlet.multipart.max-file-size=5MB
+spring.servlet.multipart.max-request-size=5MB
+spring.servlet.multipart.enabled=true
+app.upload.dir=./uploads
+
+# HikariCP (connection pool)
+spring.datasource.hikari.maximum-pool-size=10
+spring.datasource.hikari.minimum-idle=3
+spring.datasource.hikari.idle-timeout=60000
+spring.datasource.hikari.max-lifetime=1800000
+spring.datasource.hikari.connection-timeout=30000
+
+# DevTools Configuration
+spring.devtools.restart.enabled=true
+spring.devtools.livereload.enabled=true
+spring.devtools.restart.exclude=static/**,public/**
+spring.devtools.restart.additional-exclude=templates/**
+
+# Thymeleaf Cache (disable untuk development agar tidak perlu restart saat edit HTML)
+spring.thymeleaf.cache=false
+spring.thymeleaf.prefix=classpath:/templates/
+spring.thymeleaf.suffix=.html
+spring.thymeleaf.mode=HTML
+spring.thymeleaf.encoding=UTF-8
+spring.thymeleaf.servlet.content-type=text/html
+
+# Static resources cache
+spring.web.resources.cache.period=0
+spring.web.resources.chain.cache=false
+
+# Logging
+spring.main.banner-mode=off
+logging.level.root=INFO
+logging.level.org.springframework=INFO
+logging.level.org.hibernate=ERROR
+
+# --- [FIX 2] Sesuaikan dengan package project Anda (bukan org.delcom) ---
+# Ini akan membantu Anda melihat log debug dari kode yang Anda tulis sendiri
+logging.level.org.pbo.pethealthrecord=INFO
+
+# ANSI Color
+spring.output.ansi.enabled=ALWAYS
