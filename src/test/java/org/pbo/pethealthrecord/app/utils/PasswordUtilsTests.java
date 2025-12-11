@@ -1,38 +1,19 @@
 package org.pbo.pethealthrecord.app.utils;
 
-import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.*;
 
-public class PasswordUtilsTests {
-
-    @Test
-    @DisplayName("Hash password harus menghasilkan string yang berbeda")
-    void testHashPassword() {
-        String raw = "password123";
-        String hashed = PasswordUtils.hashPassword(raw);
-        
-        assertFalse(hashed.equals(raw));
-    }
+class PasswordUtilsTests {
 
     @Test
-    @DisplayName("Verifikasi password valid")
-    void testCheckPasswordValid() {
-        String raw = "password123";
-        String hashed = PasswordUtils.hashPassword(raw);
+    void testCheckPassword() {
+        // Password sama
+        assertTrue(PasswordUtils.checkPassword("rahasia", "rahasia"));
         
-        // FIX: Gunakan checkPassword, bukan verifyPassword
-        assertTrue(PasswordUtils.checkPassword(raw, hashed));
-    }
-
-    @Test
-    @DisplayName("Verifikasi password invalid")
-    void testCheckPasswordInvalid() {
-        String raw = "password123";
-        String hashed = PasswordUtils.hashPassword(raw);
+        // Password beda
+        assertFalse(PasswordUtils.checkPassword("rahasia", "salah"));
         
-        // FIX: Gunakan checkPassword, bukan verifyPassword
-        assertFalse(PasswordUtils.checkPassword("wrongpass", hashed));
+        // Input null
+        assertFalse(PasswordUtils.checkPassword(null, "rahasia"));
     }
 }

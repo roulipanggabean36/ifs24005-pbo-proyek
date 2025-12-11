@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Daftar Kesehatan Hewan</title>
+    <!-- Bootstrap CSS -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+    <!-- Font Awesome (Untuk Ikon Notifikasi) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js Library -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .pet-img {
+            width: 80px;
+            height: 80px;
+            object-fit: cover;
+            border-radius: 8px;
+            border: 1px solid #ddd;
+        }
+        .action-btn {
+            margin-right: 4px;
+        }
+    </style>
+</head>
+<body class="bg-light">
+
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary mb-4">
+        <div class="container">
+            <a class="navbar-brand" href="#">🏥 Pet Health Record</a>
+            <div class="d-flex">
+                <span class="navbar-text text-white me-3">
+                    Halo, <b th:text="${userName}">User</b>
+                </span>
+                <a href="/logout" class="btn btn-danger btn-sm">Logout</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        
+        <!-- ========================================== -->
+        <!-- BAGIAN NOTIFIKASI / ALERT (UI POIN 9)      -->
+        <!-- ========================================== -->
+        
+        <!-- Notifikasi Sukses -->
+        <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show mt-3" role="alert">
+            <i class="fas fa-check-circle me-2"></i>
+            <span th:text="${successMessage}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+
+        <!-- Notifikasi Error -->
+        <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show mt-3" role="alert">
+            <i class="fas fa-exclamation-triangle me-2"></i>
+            <span th:text="${errorMessage}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+        <!-- ========================================== -->
+
+        
+        <!-- Header & Tombol Tambah -->
+        <div class="d-flex justify-content-between align-items-center mb-3 mt-4">
+            <h3>🐾 Daftar Hewan Peliharaan</h3>
+            <a href="/pet/add" class="btn btn-success">
+                <i class="fas fa-plus me-1"></i> Tambah Data Baru
+            </a>
+        </div>
+
+        <!-- Tabel Data (Memenuhi Poin 6) -->
+        <div class="card shadow-sm mb-5">
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle" id="petTable">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Foto</th>           <!-- Index 0 -->
+                                <th>Nama Hewan</th>     <!-- Index 1 -->
+                                <th>Jenis</th>          <!-- Index 2 -->
+                                <th>Diagnosis</th>      <!-- Index 3 -->
+                                <th>Berat (kg)</th>     <!-- Index 4 -->
+                                <th style="min-width: 200px;">Aksi</th> <!-- Index 5 -->
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Loop Data dari Database -->
+                            <tr th:each="pet : ${pets}">
+                                <td>
+                                    <!-- Menampilkan Gambar (Poin 4) -->
+                                    <div th:if="${pet.imagePath}">
+                                        <img th:src="@{'/uploads/' + ${pet.imagePath}}" class="pet-img" alt="Foto Hewan">
+                                    </div>
+                                    <div th:unless="${pet.imagePath}" class="text-muted small">
+                                        No Image
+                                    </div>
+                                </td>
+                                <td class="fw-bold" th:text="${pet.petName}"></td>
+                                <td>
+                                    <span class="badge bg-info text-dark" th:text="${pet.petType}"></span>
+                                </td>
+                                <td th:text="${pet.diagnosis}"></td>
+                                <td th:text="${pet.weight}"></td>
+                                <td>
+                                    <!-- Tombol Detail (PENTING: Poin 7) -->
+                                    <a th:href="@{/pet/detail/{id}(id=${pet.id})}" class="btn btn-info btn-sm text-white action-btn">
+                                        <i class="fas fa-eye"></i> Lihat
+                                    </a>
+
+                                    <!-- Tombol Edit (Poin 3) -->
+                                    <a th:href="@{/pet/edit/{id}(id=${pet.id})}" class="btn btn-warning btn-sm action-btn">
+                                        <i class="fas fa-edit"></i> Edit
+                                    </a>
+                                    
+                                    <!-- Tombol Hapus (Poin 5) -->
+                                    <a th:href="@{/pet/delete/{id}(id=${pet.id})}" class="btn btn-danger btn-sm action-btn" 
+                                       onclick="return confirm('Yakin ingin menghapus data ini?')">
+                                       <i class="fas fa-trash"></i> Hapus
+                                    </a>
+                                </td>
+                            </tr>
+                            
+                            <!-- Pesan jika data kosong -->
+                            <tr th:if="${#lists.isEmpty(pets)}">
+                                <td colspan="6" class="text-center py-4 text-muted">
+                                    Belum ada data hewan. Silakan tambah data baru.
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bagian Chart (Memenuhi Poin 8) -->
+        <div class="row justify-content-center mb-5" th:if="${!#lists.isEmpty(pets)}">
+            <div class="col-md-10">
+                <div class="card shadow">
+                    <div class="card-header bg-dark text-white">
+                        <i class="fas fa-chart-bar me-2"></i> Statistik Berat Badan Hewan
+                    </div>
+                    <div class="card-body">
+                        <canvas id="weightChart" style="max-height: 400px;"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Bootstrap JS Bundle -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- Script Chart.js (Metode Baca Tabel HTML - Lebih Aman dari Error) -->
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+            // --- KONFIGURASI INDEX KOLOM ---
+            // Sesuaikan dengan urutan <th> di tabel di atas (mulai dari 0)
+            const KOLOM_NAMA = 1;   // Kolom Nama Hewan
+            const KOLOM_BERAT = 4;  // Kolom Berat (kg)
+            
+            var labels = [];
+            var dataValues = [];
+
+            // Ambil semua baris di dalam tbody
+            var rows = document.querySelectorAll("#petTable tbody tr");
+
+            rows.forEach(function(row) {
+                var cols = row.querySelectorAll("td");
+                
+                // Pastikan baris memiliki cukup kolom (menghindari baris pesan kosong)
+                if (cols.length > KOLOM_BERAT) {
+                    // Ambil Nama
+                    var nama = cols[KOLOM_NAMA].innerText.trim();
+                    
+                    // Ambil Berat (ubah string jadi angka float)
+                    var beratText = cols[KOLOM_BERAT].innerText.trim();
+                    var berat = parseFloat(beratText);
+
+                    // Masukkan ke array jika datanya valid
+                    if (nama && !isNaN(berat)) {
+                        labels.push(nama);
+                        dataValues.push(berat);
+                    }
+                }
+            });
+
+            // Hanya render chart jika ada data
+            if (labels.length > 0) {
+                var ctx = document.getElementById('weightChart').getContext('2d');
+                new Chart(ctx, {
+                    type: 'bar', // Tipe chart: bar, line, pie, doughnut
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            label: 'Berat Badan (Kg)',
+                            data: dataValues,
+                            backgroundColor: [
+                                'rgba(54, 162, 235, 0.6)', 
+                                'rgba(255, 99, 132, 0.6)', 
+                                'rgba(255, 206, 86, 0.6)', 
+                                'rgba(75, 192, 192, 0.6)', 
+                                'rgba(153, 102, 255, 0.6)' 
+                            ],
+                            borderColor: 'rgba(54, 162, 235, 1)',
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                title: {
+                                    display: true,
+                                    text: 'Berat (Kg)'
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+        });
+    </script>
+</body>
+</html>

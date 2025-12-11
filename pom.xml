@@ -211,7 +211,7 @@
 				<version>${maven.surefire.plugin.version}</version>
 			</plugin>
 
-			<!-- JaCoCo Plugin (coverage) -->
+			<!-- JaCoCo Plugin (coverage) tetap -->
 			<plugin>
 				<groupId>org.jacoco</groupId>
 				<artifactId>jacoco-maven-plugin</artifactId>
@@ -232,7 +232,7 @@
 					</execution>
 					<execution>
 						<id>check-coverage</id>
-						<phase>verify</phase>
+						<phase>test</phase>
 						<goals>
 							<goal>check</goal>
 						</goals>
@@ -249,16 +249,15 @@
 						<rule>
 							<element>BUNDLE</element>
 							<limits>
-								<!-- PERBAIKAN: Menurunkan batas minimum dari 1.0 (100%) menjadi 0.30 (30%) -->
 								<limit>
 									<counter>INSTRUCTION</counter>
 									<value>COVEREDRATIO</value>
-									<minimum>0.30</minimum>
+									<minimum>1.0</minimum>
 								</limit>
 								<limit>
 									<counter>BRANCH</counter>
 									<value>COVEREDRATIO</value>
-									<minimum>0.30</minimum>
+									<minimum>1.0</minimum>
 								</limit>
 							</limits>
 						</rule>

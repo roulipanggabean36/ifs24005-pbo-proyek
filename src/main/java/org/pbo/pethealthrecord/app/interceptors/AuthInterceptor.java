@@ -1,63 +1,42 @@
 package org.pbo.pethealthrecord.app.interceptors;
 
-import org.pbo.pethealthrecord.app.configs.AuthContext;
-import org.pbo.pethealthrecord.app.services.AuthService;
-import org.pbo.pethealthrecord.app.entities.AuthToken;
-import org.springframework.stereotype.Component;
-import org.springframework.web.servlet.HandlerInterceptor;
+import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.pbo.pethealthrecord.app.services.AuthTokenService;
+import org.pbo.pethealthrecord.app.utils.ConstUtil;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
+import org.springframework.web.servlet.HandlerInterceptor;
+
+import java.util.Arrays;
 
 @Component
 public class AuthInterceptor implements HandlerInterceptor {
 
-    private final AuthService authService;
-
-    // Constructor Injection
-    public AuthInterceptor(AuthService authService) {
-        this.authService = authService;
-    }
+    @Autowired
+    private AuthTokenService authService;
 
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
+        String token = null;
         
-        // 1. Lewati request untuk OPTIONS (CORS pre-flight check)
-        if (request.getMethod().equals("OPTIONS")) {
-            return true;
+        // Cek apakah ada cookie
+        if (request.getCookies() != null) {
+            token = Arrays.stream(request.getCookies())
+                    .filter(c -> ConstUtil.AUTH_COOKIE_NAME.equals(c.getName()))
+                    .map(Cookie::getValue)
+                    .findFirst()
+                    .orElse(null);
         }
 
-        // 2. Ambil Header Authorization
-        String authHeader = request.getHeader("Authorization");
-        System.out.println(">>> [Interceptor] Cek Token: " + authHeader); // Debugging di Terminal
-
-        if (authHeader == null || !authHeader.startsWith("Bearer ")) {
-            System.out.println(">>> [Interceptor] Gagal: Header kosong atau format salah");
-            response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Missing or invalid Authorization header");
-            return false;
+        // Validasi token ke database
+        if (token != null && authService.getUserByToken(token) != null) {
+            return true; // Lanjut ke Controller
         }
 
-        // 3. Ambil Token Murni & Validasi
-        try {
-            String token = authHeader.substring(7); // Hapus kata "Bearer "
-            AuthToken authToken = authService.validateToken(token);
-
-            if (authToken != null) {
-                // Token Valid! Simpan ID User untuk sesi ini
-                AuthContext.setUserId(authToken.getUserId());
-                System.out.println(">>> [Interceptor] Sukses! User ID: " + authToken.getUserId());
-                return true; 
-            }
-        } catch (Exception e) {
-            System.out.println(">>> [Interceptor] Error Validasi: " + e.getMessage());
-        }
-
-        // Jika sampai sini, berarti gagal
-        response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Token invalid or expired");
+        // Kalau tidak valid, tendang ke login
+        response.sendRedirect("/login");
         return false;
-    }
-
-    @Override
-    public void afterCompletion(HttpServletRequest request, HttpServletResponse response, Object handler, Exception ex) {
-        AuthContext.clear();
     }
 }

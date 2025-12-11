@@ -1,45 +1,49 @@
 package org.pbo.pethealthrecord.app.configs;
 
+import jakarta.servlet.RequestDispatcher;
 import jakarta.servlet.http.HttpServletRequest;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.stereotype.Controller;
-import org.springframework.web.bind.annotation.RequestMapping;
+// import org.springframework.stereotype.Controller; // DIKOMENTARI AGAR TIDAK BENTROK
+import org.springframework.ui.Model;
+// import org.springframework.web.bind.annotation.RequestMapping; // DIKOMENTARI AGAR TIDAK BENTROK
 
-import java.util.HashMap;
-import java.util.Map;
+/**
+ * Controller ini dinonaktifkan sementara karena bentrok dengan
+ * BasicErrorController bawaan Spring Boot 4.
+ *
+ * Spring Boot secara otomatis akan mencari file "error.html"
+ * di folder templates jika terjadi error, jadi kita tidak wajib
+ * memiliki controller ini secara manual.
+ */
+// @Controller 
+public class CustomErrorController { 
 
-// Beri nama bean ini agar Spring tahu siapa yang harus ditimpa
-@Controller("basicErrorController")
-public class CustomErrorController {
-
-    @RequestMapping("${server.error.path:${error.path:/error}}")
-    public ResponseEntity<Map<String, Object>> handleError(HttpServletRequest request) {
+    // @RequestMapping("/error")
+    public String handleError(HttpServletRequest request, Model model) {
+        Object status = request.getAttribute(RequestDispatcher.ERROR_STATUS_CODE);
         
-        HttpStatus status = getStatus(request);
-        Map<String, Object> body = new HashMap<>();
-        body.put("timestamp", System.currentTimeMillis());
-        body.put("status", status.value());
-        body.put("error", status.getReasonPhrase());
-        body.put("message", "Terjadi kesalahan pada aplikasi.");
+        if (status != null) {
+            try {
+                int statusCode = Integer.parseInt(status.toString());
+                model.addAttribute("errorCode", statusCode);
+                
+                if (statusCode == 404) {
+                    model.addAttribute("errorMessage", "Halaman yang kamu cari tidak ditemukan.");
+                } else if (statusCode == 500) {
+                    model.addAttribute("errorMessage", "Terjadi kesalahan pada server internal.");
+                } else if (statusCode == 403) {
+                    model.addAttribute("errorMessage", "Akses ditolak! Kamu harus login.");
+                } else {
+                    model.addAttribute("errorMessage", "Terjadi kesalahan tidak diketahui.");
+                }
+            } catch (NumberFormatException e) {
+                model.addAttribute("errorCode", "Unknown");
+                model.addAttribute("errorMessage", "Terjadi kesalahan format.");
+            }
+        } else {
+            model.addAttribute("errorCode", "Unknown");
+            model.addAttribute("errorMessage", "Tidak ada status error yang terdeteksi.");
+        }
         
-        Object path = request.getAttribute("jakarta.servlet.error.request_uri");
-        if (path != null) {
-            body.put("path", path);
-        }
-
-        return new ResponseEntity<>(body, status);
-    }
-
-    private HttpStatus getStatus(HttpServletRequest request) {
-        Integer statusCode = (Integer) request.getAttribute("jakarta.servlet.error.status_code");
-        if (statusCode == null) {
-            return HttpStatus.INTERNAL_SERVER_ERROR;
-        }
-        try {
-            return HttpStatus.valueOf(statusCode);
-        } catch (IllegalArgumentException ex) {
-            return HttpStatus.INTERNAL_SERVER_ERROR;
-        }
+        return "error"; 
     }
 }

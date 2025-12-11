@@ -1,79 +1,96 @@
 package org.pbo.pethealthrecord.app.interceptors;
 
-import org.pbo.pethealthrecord.app.configs.AuthContext;
-import org.pbo.pethealthrecord.app.services.AuthService;
-import org.pbo.pethealthrecord.app.entities.AuthToken;
-import org.junit.jupiter.api.DisplayName;
+import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
-import org.mockito.MockedStatic;
-import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
-
-import java.util.UUID;
+import org.pbo.pethealthrecord.app.entities.User;
+import org.pbo.pethealthrecord.app.services.AuthTokenService;
+import org.pbo.pethealthrecord.app.utils.ConstUtil;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
-import static org.mockito.Mockito.lenient; // PENTING
-import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
-public class AuthInterceptorTests {
+class AuthInterceptorTests {
 
-    @Mock private AuthService authService;
-    @InjectMocks private AuthInterceptor authInterceptor;
-    
-    private final UUID USER_ID = UUID.randomUUID();
-    private final String VALID_TOKEN = "valid_pet_token";
-    private final String AUTH_HEADER = "Bearer " + VALID_TOKEN;
+    @Mock
+    private AuthTokenService authService;
 
+    @Mock
+    private HttpServletRequest request;
+
+    @Mock
+    private HttpServletResponse response;
+
+    @Mock
+    private Object handler;
+
+    @InjectMocks
+    private AuthInterceptor authInterceptor;
+
+    // 1. Test jika tidak ada cookie sama sekali (request.getCookies() == null)
     @Test
-    @DisplayName("preHandle: Sukses memproses token")
-    void testPreHandle_Success() throws Exception {
-        HttpServletRequest request = Mockito.mock(HttpServletRequest.class);
-        HttpServletResponse response = Mockito.mock(HttpServletResponse.class);
-        AuthToken mockAuthToken = new AuthToken();
-        mockAuthToken.setUserId(USER_ID);
+    void preHandle_WhenNoCookies_ShouldRedirect() throws Exception {
+        // Simulasi request tidak membawa cookie
+        when(request.getCookies()).thenReturn(null);
 
-        // PERBAIKAN: Gunakan lenient() agar tidak error UnnecessaryStubbing
-        lenient().when(request.getMethod()).thenReturn("GET");
-        lenient().when(request.getRequestURI()).thenReturn("/api/pets");
-        
-        when(request.getHeader("Authorization")).thenReturn(AUTH_HEADER);
-        when(authService.validateToken(VALID_TOKEN)).thenReturn(mockAuthToken);
+        boolean result = authInterceptor.preHandle(request, response, handler);
 
-        try (MockedStatic<AuthContext> mockedAuthContext = Mockito.mockStatic(AuthContext.class)) {
-            boolean result = authInterceptor.preHandle(request, response, null);
-
-            assertTrue(result);
-            verify(authService, times(1)).validateToken(VALID_TOKEN); 
-            mockedAuthContext.verify(() -> AuthContext.setUserId(USER_ID), times(1)); 
-        }
+        // Harapan: Return false (ditolak) dan Redirect ke /login
+        assertFalse(result);
+        verify(response).sendRedirect("/login");
     }
 
+    // 2. Test jika ada cookie, tapi NAMANYA bukan AUTH_COOKIE_NAME
     @Test
-    @DisplayName("preHandle: Gagal karena Header Authorization hilang")
-    void testPreHandle_Failure_MissingHeader() throws Exception {
-        HttpServletRequest request = Mockito.mock(HttpServletRequest.class);
-        HttpServletResponse response = Mockito.mock(HttpServletResponse.class);
-        
-        // PERBAIKAN: Gunakan lenient()
-        lenient().when(request.getMethod()).thenReturn("GET");
-        lenient().when(request.getRequestURI()).thenReturn("/api/pets");
-        
-        when(request.getHeader("Authorization")).thenReturn(null);
+    void preHandle_WhenCookiesExistButWrongName_ShouldRedirect() throws Exception {
+        // Simulasi cookie acak
+        Cookie[] cookies = { new Cookie("random_cookie", "123") };
+        when(request.getCookies()).thenReturn(cookies);
 
-        boolean result = authInterceptor.preHandle(request, response, null);
+        boolean result = authInterceptor.preHandle(request, response, handler);
+
+        // Token tetap null karena filter stream tidak menemukan nama yg cocok
+        assertFalse(result);
+        verify(response).sendRedirect("/login");
+    }
+
+    // 3. Test jika Cookie Auth ada, TAPI token tidak valid di Database
+    @Test
+    void preHandle_WhenTokenInvalid_ShouldRedirect() throws Exception {
+        String invalidToken = "token-palsu";
+        Cookie[] cookies = { new Cookie(ConstUtil.AUTH_COOKIE_NAME, invalidToken) };
+        
+        when(request.getCookies()).thenReturn(cookies);
+        // Simulasi service: Token tidak ditemukan user-nya
+        when(authService.getUserByToken(invalidToken)).thenReturn(null);
+
+        boolean result = authInterceptor.preHandle(request, response, handler);
 
         assertFalse(result);
-        verify(response).sendError(eq(HttpServletResponse.SC_UNAUTHORIZED), any(String.class));
+        verify(response).sendRedirect("/login");
+    }
+
+    // 4. Test Happy Path: Cookie Ada & Token Valid
+    @Test
+    void preHandle_WhenTokenValid_ShouldAllow() throws Exception {
+        String validToken = "token-asli";
+        Cookie[] cookies = { new Cookie(ConstUtil.AUTH_COOKIE_NAME, validToken) };
+        
+        when(request.getCookies()).thenReturn(cookies);
+        // Simulasi service: User ditemukan
+        when(authService.getUserByToken(validToken)).thenReturn(new User());
+
+        boolean result = authInterceptor.preHandle(request, response, handler);
+
+        // Harapan: Return true (Lanjut ke controller) dan TIDAK redirect
+        assertTrue(result);
+        verify(response, never()).sendRedirect(anyString());
     }
 }

@@ -1,65 +1,112 @@
 package org.pbo.pethealthrecord.app.services;
 
-import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.Mock; // Gunakan Mock karena FileStorageService adalah Interface
-import org.mockito.Mockito;
+import org.junit.jupiter.api.io.TempDir;
+import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.IOException; // PERBAIKAN: Import IOException
+import java.io.ByteArrayInputStream;
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 
-import static org.junit.jupiter.api.Assertions.assertEquals; // PERBAIKAN: Import assertEquals
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.when;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
-public class FileStorageServiceTests {
+class FileStorageServiceTests {
 
-    // PERBAIKAN: Gunakan @Mock karena FileStorageService hanya Interface (belum ada implementasi class)
+    // JUnit 5 akan otomatis membuat folder temp dan menghapusnya setelah test selesai
+    @TempDir
+    Path tempDir;
+
     @Mock
-    private FileStorageService fileStorageService;
-    
+    MultipartFile mockFile;
+
+    // --- TEST 1: Init Berhasil ---
     @Test
-    @DisplayName("Memastikan saveFile mengembalikan URL yang diharapkan")
-    void testSaveFile_Success() throws Exception {
-        // ARRANGE
-        MultipartFile mockFile = Mockito.mock(MultipartFile.class);
-        String expectedUrl = "/images/profile/mock-uuid.jpg";
+    void init_Success() {
+        // Gunakan folder temp sebagai lokasi upload
+        String uploadDir = tempDir.resolve("uploads").toString();
+        
+        FileStorageService service = new FileStorageService(uploadDir);
 
-        // Mock behavior interface langsung (Bypass FileStorageUtils yang error)
-        when(fileStorageService.saveFile(any(MultipartFile.class))).thenReturn(expectedUrl);
-            
-        // ACT
-        // PERBAIKAN: Nama method diganti dari .save() menjadi .saveFile()
-        String resultUrl = fileStorageService.saveFile(mockFile);
-
-        // ASSERT
-        assertNotNull(resultUrl);
-        assertEquals(expectedUrl, resultUrl);
+        // Pastikan folder benar-benar terbuat
+        assertTrue(Files.exists(Path.of(uploadDir)));
+        assertTrue(Files.isDirectory(Path.of(uploadDir)));
     }
 
+    // --- TEST 2: Init Gagal (Masuk catch IOException) ---
     @Test
-    @DisplayName("Memastikan saveFile melempar Exception saat gagal")
-    void testSaveFile_Failure() throws Exception {
-        // ARRANGE
-        MultipartFile mockFile = Mockito.mock(MultipartFile.class);
+    void init_Failure_ShouldThrowRuntimeException() throws IOException {
+        // Trik: Buat sebuah FILE biasa dengan nama "uploads"
+        Path fileAsFolder = tempDir.resolve("blocked_folder");
+        Files.createFile(fileAsFolder);
 
-        // Mock behavior agar melempar error
-        when(fileStorageService.saveFile(any(MultipartFile.class))).thenThrow(new IOException("Disk penuh."));
-            
-        // ACT & ASSERT
-        // PERBAIKAN: Nama method diganti jadi .saveFile()
-        assertThrows(RuntimeException.class, () -> {
-            try {
-                fileStorageService.saveFile(mockFile);
-            } catch (IOException e) {
-                // Bungkus IOException ke RuntimeException agar sesuai assertThrows
-                throw new RuntimeException(e);
-            }
+        // Coba inisialisasi service dengan path FILE tersebut.
+        // Files.createDirectories() akan gagal (IOException) jika path tsb sudah ada tapi berupa FILE.
+        RuntimeException ex = assertThrows(RuntimeException.class, () -> {
+            new FileStorageService(fileAsFolder.toString());
         });
+
+        assertEquals("Gagal membuat folder upload", ex.getMessage());
+    }
+
+    // --- TEST 3: Store - File Null ---
+    @Test
+    void store_WhenFileIsNull_ShouldReturnNull() {
+        FileStorageService service = new FileStorageService(tempDir.toString());
+        
+        assertNull(service.store(null));
+    }
+
+    // --- TEST 4: Store - File Empty ---
+    @Test
+    void store_WhenFileIsEmpty_ShouldReturnNull() {
+        FileStorageService service = new FileStorageService(tempDir.toString());
+        
+        when(mockFile.isEmpty()).thenReturn(true);
+        
+        assertNull(service.store(mockFile));
+    }
+
+    // --- TEST 5: Store - Berhasil (Happy Path) ---
+    @Test
+    void store_Success_ShouldSaveFile() throws IOException {
+        FileStorageService service = new FileStorageService(tempDir.toString());
+
+        // Setup Mock File
+        when(mockFile.isEmpty()).thenReturn(false);
+        when(mockFile.getOriginalFilename()).thenReturn("test.jpg");
+        // Isi file dummy
+        when(mockFile.getInputStream()).thenReturn(new ByteArrayInputStream("dummy content".getBytes()));
+
+        String storedFilename = service.store(mockFile);
+
+        assertNotNull(storedFilename);
+        assertTrue(storedFilename.contains("test.jpg")); // Pastikan nama asli ada
+        
+        // Pastikan file fisik ada di folder temp
+        File savedFile = tempDir.resolve(storedFilename).toFile();
+        assertTrue(savedFile.exists());
+    }
+
+    // --- TEST 6: Store - Gagal IO (Masuk catch IOException) ---
+    @Test
+    void store_Failure_ShouldThrowRuntimeException() throws IOException {
+        FileStorageService service = new FileStorageService(tempDir.toString());
+
+        when(mockFile.isEmpty()).thenReturn(false);
+        // Paksa getInputStream melempar IOException
+        when(mockFile.getInputStream()).thenThrow(new IOException("Disk Full"));
+
+        RuntimeException ex = assertThrows(RuntimeException.class, () -> {
+            service.store(mockFile);
+        });
+
+        assertEquals("Gagal menyimpan file", ex.getMessage());
     }
 }

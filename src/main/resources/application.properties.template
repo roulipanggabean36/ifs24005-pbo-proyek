@@ -1,9 +1,5 @@
 spring.application.name=Aplikasi UI SpringBoot
 
-# --- [FIX CRITICAL 1] Mengatasi Error BeanDefinitionOverrideException ---
-# Wajib ada agar CustomErrorController bisa menimpa basicErrorController bawaan
-spring.main.allow-bean-definition-overriding=true
-
 # Datasource
 spring.datasource.url=jdbc:postgresql://localhost:5432/db_pbo_app
 spring.datasource.username=postgres
@@ -14,13 +10,14 @@ spring.datasource.driver-class-name=org.postgresql.Driver
 spring.jpa.database-platform=org.hibernate.dialect.PostgreSQLDialect
 spring.jpa.show-sql=false
 spring.jpa.properties.hibernate.format_sql=false
-# Hati-hati dengan 'update', pastikan struktur DB sinkron dengan Entity
 spring.jpa.hibernate.ddl-auto=update
 
 # File upload configuration
 spring.servlet.multipart.max-file-size=5MB
 spring.servlet.multipart.max-request-size=5MB
 spring.servlet.multipart.enabled=true
+
+# Upload directory - DEFINE THIS PROPERTY
 app.upload.dir=./uploads
 
 # HikariCP (connection pool)
@@ -36,15 +33,17 @@ spring.devtools.livereload.enabled=true
 spring.devtools.restart.exclude=static/**,public/**
 spring.devtools.restart.additional-exclude=templates/**
 
-# Thymeleaf Cache (disable untuk development agar tidak perlu restart saat edit HTML)
+# Thymeleaf Cache (disable untuk development)
 spring.thymeleaf.cache=false
+
+# Template reloading
 spring.thymeleaf.prefix=classpath:/templates/
 spring.thymeleaf.suffix=.html
 spring.thymeleaf.mode=HTML
 spring.thymeleaf.encoding=UTF-8
 spring.thymeleaf.servlet.content-type=text/html
 
-# Static resources cache
+# Static resources cache (disable untuk development)
 spring.web.resources.cache.period=0
 spring.web.resources.chain.cache=false
 
@@ -53,10 +52,7 @@ spring.main.banner-mode=off
 logging.level.root=INFO
 logging.level.org.springframework=INFO
 logging.level.org.hibernate=ERROR
+logging.level.org.delcom=INFO
 
-# --- [FIX 2] Sesuaikan dengan package project Anda (bukan org.delcom) ---
-# Ini akan membantu Anda melihat log debug dari kode yang Anda tulis sendiri
-logging.level.org.pbo.pethealthrecord=INFO
-
-# ANSI Color
+# ANSI Color (opsional)
 spring.output.ansi.enabled=ALWAYS

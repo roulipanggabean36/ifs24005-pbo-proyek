@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Detail Hewan</title>
+    <!-- Bootstrap CSS -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .detail-img {
+            width: 100%;
+            max-height: 400px;
+            object-fit: cover;
+            border-radius: 10px;
+            border: 1px solid #ddd;
+        }
+        .label-field {
+            font-weight: bold;
+            color: #555;
+        }
+    </style>
+</head>
+<body class="bg-light">
+
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary mb-4">
+        <div class="container">
+            <a class="navbar-brand" href="/pet">🏥 Pet Health Record</a>
+            <div class="d-flex">
+                <span class="navbar-text text-white me-3">
+                    Halo, <b th:text="${userName}">User</b>
+                </span>
+                <a href="/logout" class="btn btn-danger btn-sm">Logout</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        
+        <!-- Tombol Kembali -->
+        <div class="mb-3">
+            <a href="/pet" class="btn btn-outline-secondary">
+                <i class="fas fa-arrow-left"></i> Kembali ke Daftar
+            </a>
+        </div>
+
+        <!-- Kartu Detail (Poin 7) -->
+        <div class="card shadow-lg">
+            <div class="card-header bg-info text-white">
+                <h4 class="mb-0"><i class="fas fa-paw me-2"></i>Detail Hewan Peliharaan</h4>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    
+                    <!-- Kolom Kiri: Foto -->
+                    <div class="col-md-5 mb-4 mb-md-0 text-center">
+                        <div th:if="${pet.imagePath}">
+                            <img th:src="@{'/uploads/' + ${pet.imagePath}}" class="detail-img shadow-sm" alt="Foto Hewan">
+                        </div>
+                        <div th:unless="${pet.imagePath}" class="alert alert-secondary py-5">
+                            <i class="fas fa-image fa-3x mb-3"></i><br>
+                            Tidak ada foto tersedia
+                        </div>
+                    </div>
+
+                    <!-- Kolom Kanan: Informasi Data -->
+                    <div class="col-md-7">
+                        <table class="table table-borderless">
+                            <tbody>
+                                <tr>
+                                    <td class="label-field" width="30%">Nama Hewan</td>
+                                    <td>: <span class="fw-bold fs-5" th:text="${pet.petName}"></span></td>
+                                </tr>
+                                <tr>
+                                    <td class="label-field">Jenis</td>
+                                    <td>: <span class="badge bg-primary" th:text="${pet.petType}"></span></td>
+                                </tr>
+                                <tr>
+                                    <td class="label-field">Berat Badan</td>
+                                    <td>: <span th:text="${pet.weight} + ' Kg'"></span></td>
+                                </tr>
+                                <tr>
+                                    <td class="label-field">Diagnosis</td>
+                                    <td>: <span class="text-danger fw-bold" th:text="${pet.diagnosis}"></span></td>
+                                </tr>
+                                <tr>
+                                    <td class="label-field">Treatment</td>
+                                    <td>: 
+                                        <div class="p-2 bg-light border rounded" th:text="${pet.treatment != null ? pet.treatment : '-'}"></div>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="label-field">Terdaftar Sejak</td>
+                                    <td>: <span th:text="${#temporals.format(pet.createdAt, 'dd MMMM yyyy HH:mm')}"></span></td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <hr>
+
+                        <!-- Tombol Aksi di Halaman Detail -->
+                        <div class="d-flex gap-2 mt-3">
+                            <a th:href="@{/pet/edit/{id}(id=${pet.id})}" class="btn btn-warning text-white">
+                                <i class="fas fa-edit"></i> Edit Data
+                            </a>
+                            <a th:href="@{/pet/delete/{id}(id=${pet.id})}" class="btn btn-danger" 
+                               onclick="return confirm('Yakin ingin menghapus data ini?')">
+                                <i class="fas fa-trash"></i> Hapus Data
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

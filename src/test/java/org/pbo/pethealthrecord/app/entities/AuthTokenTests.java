@@ -1,37 +1,52 @@
 package org.pbo.pethealthrecord.app.entities;
 
-import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-
 import java.time.LocalDateTime;
 import java.util.UUID;
 
-public class AuthTokenTests {
+import static org.junit.jupiter.api.Assertions.*;
+
+class AuthTokenTests {
 
     @Test
-    @DisplayName("Memastikan atribut AuthToken (token, userId) dapat diatur")
-    void testAuthTokenEntityAttributes() {
-        // ARRANGE
+    void testGettersAndSetters() {
+        AuthToken authToken = new AuthToken();
+
+        // 1. Test ID (Untuk menutup merah pada setId & getId)
         UUID id = UUID.randomUUID();
-        UUID userId = UUID.randomUUID();
-        String tokenString = "random_token_string";
+        authToken.setId(id);
+        assertEquals(id, authToken.getId());
+
+        // 2. Test CreatedAt (Untuk menutup merah pada setCreatedAt & getCreatedAt)
         LocalDateTime now = LocalDateTime.now();
-        
-        AuthToken token = new AuthToken();
+        authToken.setCreatedAt(now);
+        assertEquals(now, authToken.getCreatedAt());
 
-        // ACT
-        token.setId(id);
-        token.setUserId(userId);
-        token.setToken(tokenString);
-        
-        // FIX: Menggunakan setExpiresAt (sesuai field entity)
-        token.setExpiresAt(now); 
+        // 3. Test Field Lain (Untuk memastikan tetap 100%)
+        UUID userId = UUID.randomUUID();
+        String tokenStr = "dummy-token-123";
 
-        // ASSERT
-        assertEquals(id, token.getId());
-        assertEquals(userId, token.getUserId());
-        assertEquals(tokenString, token.getToken());
-        assertEquals(now, token.getExpiresAt()); // FIX: getExpiresAt()
+        authToken.setUserId(userId);
+        authToken.setToken(tokenStr);
+
+        assertEquals(userId, authToken.getUserId());
+        assertEquals(tokenStr, authToken.getToken());
+    }
+
+    @Test
+    void testLifecycleOnCreate() {
+        // Method onCreate() bersifat protected.
+        // Karena test ini berada di package yang sama, kita bisa memanggilnya langsung.
+        
+        AuthToken authToken = new AuthToken();
+
+        // Pastikan awal null
+        assertNull(authToken.getCreatedAt());
+
+        // Panggil method lifecycle manual (Untuk menutup merah pada onCreate)
+        authToken.onCreate();
+
+        // Pastikan setelah dipanggil, createdAt terisi
+        assertNotNull(authToken.getCreatedAt());
     }
 }
