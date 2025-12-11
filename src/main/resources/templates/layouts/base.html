@@ -25,6 +25,7 @@
       th:href="@{/assets/vendor/bootstrap-5.3.8-dist/css/bootstrap.min.css}"
     />
 
+    <!-- SweetAlert2 CSS -->
     <link
       rel="stylesheet"
       th:href="@{/assets/vendor/sweetalert2/dist/sweetalert2.min.css}"
@@ -40,35 +41,78 @@
       <!-- Konten akan diisi oleh child templates -->
     </div>
 
-    <!-- Bootstrap -->
+    <!-- Bootstrap JS -->
     <script
       th:src="@{/assets/vendor/bootstrap-5.3.8-dist/js/bootstrap.bundle.min.js}"
     ></script>
 
-    <!-- SweetAlert2 -->
+    <!-- SweetAlert2 JS -->
     <script
       th:src="@{/assets/vendor/sweetalert2/dist/sweetalert2.all.min.js}"
     ></script>
 
+    <!-- MAIN SCRIPT -->
     <script>
+      // ==========================================
+      // 1. FUNGSI LOGOUT GLOBAL (Wajib ada)
+      // ==========================================
+      function konfirmasiLogout(event) {
+        // Mencegah tombol langsung pindah halaman
+        event.preventDefault(); 
+        
+        // Mengambil link tujuan (href="/logout") dari tombol yang diklik
+        const urlLogout = event.currentTarget.getAttribute('href'); 
+
+        Swal.fire({
+            title: 'Yakin ingin keluar?',
+            text: "Anda harus login kembali untuk mengakses aplikasi.",
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#d33', // Merah
+            cancelButtonColor: '#3085d6', // Biru
+            confirmButtonText: 'Ya, Keluar!',
+            cancelButtonText: 'Batal',
+            reverseButtons: true
+        }).then((result) => {
+            if (result.isConfirmed) {
+                // Tampilkan Loading sebelum pindah
+                Swal.fire({
+                    title: 'Sedang Logout...',
+                    text: 'Sampai jumpa lagi!',
+                    timer: 1500,
+                    showConfirmButton: false,
+                    didOpen: () => {
+                        Swal.showLoading()
+                    },
+                    willClose: () => {
+                        // Redirect manual ke link logout
+                        window.location.href = urlLogout; 
+                    }
+                });
+            }
+        });
+      }
+
+      // ==========================================
+      // 2. LOGIKA PESAN SUKSES/ERROR (Saat halaman dimuat)
+      // ==========================================
       document.addEventListener("DOMContentLoaded", function () {
-        /* Ambil pesan sukses dari thymeleaf */
         const successMessage = "[[${success}]]";
-        if (successMessage && successMessage.length > 5) {
+        if (successMessage && successMessage.length > 2 && successMessage !== 'null') {
           Swal.fire({
             icon: "success",
-            title: "Berhasil Melakukan Tindakan",
+            title: "Berhasil!",
             text: successMessage,
-            showConfirmButton: true,
+            showConfirmButton: false,
+            timer: 2000
           });
         }
 
-        /* Ambil pesan error dari thymeleaf */
         const errorMessage = "[[${error}]]";
-        if (errorMessage && errorMessage.length > 5) {
+        if (errorMessage && errorMessage.length > 2 && errorMessage !== 'null') {
           Swal.fire({
             icon: "error",
-            title: "Gagal Melakukan Tindakan",
+            title: "Gagal!",
             text: errorMessage,
             showConfirmButton: true,
           });
